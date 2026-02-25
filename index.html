@@ -1,0 +1,1582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Debt Service — Excel Exercise #5</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#1a1a18;--cream:#f5f0e8;--warm-white:#faf8f4;--sand:#e8e0d0;
+  --slate:#2c3e50;--navy:#0d1b2a;--steel:#3b5068;--sky:#5a708f;
+  --emerald:#2d6a4f;--emerald-light:#357a5b;--amber:#c08620;--amber-light:#f4d58d;
+  --coral:#b83a2e;--coral-light:#d4533f;
+  --blue:#1d3557;--blue-light:#3a6d8c;
+  --mono:"IBM Plex Mono",monospace;--serif:"Source Serif 4",Georgia,serif;
+  --display:"DM Serif Display",Georgia,serif;
+  --sidebar-w:280px;
+}
+html{scroll-behavior:smooth;font-size:15px}
+body{font-family:var(--serif);color:var(--ink);background:var(--cream);line-height:1.6;overflow-x:hidden}
+
+/* ─── SIDEBAR ─── */
+.sidebar{position:fixed;top:0;left:0;width:var(--sidebar-w);height:100vh;background:var(--navy);color:#c8d6e5;z-index:100;display:flex;flex-direction:column;overflow-y:auto;transition:transform .3s ease}
+.sidebar-brand{padding:28px 24px 20px;border-bottom:1px solid rgba(255,255,255,.08)}
+.sidebar-brand h1{font-family:var(--display);font-size:1.15rem;color:#fff;line-height:1.3;letter-spacing:-.01em}
+.sidebar-brand p{font-family:var(--mono);font-size:.65rem;color:var(--sky);margin-top:6px;text-transform:uppercase;letter-spacing:.08em}
+.sidebar-nav{flex:1;padding:16px 0}
+.sidebar-nav a{display:flex;align-items:center;gap:12px;padding:11px 24px;font-family:var(--mono);font-size:.75rem;color:#adbdcc;text-decoration:none;transition:all .2s;border-left:3px solid transparent;letter-spacing:.02em}
+.sidebar-nav a:hover{color:#fff;background:rgba(255,255,255,.04);border-left-color:var(--sky)}
+.sidebar-nav a.active{color:#fff;background:rgba(255,255,255,.07);border-left-color:var(--amber)}
+.sidebar-nav a .nav-num{font-size:.68rem;font-weight:600;color:var(--amber);min-width:18px}
+.sidebar-nav a .nav-check{margin-left:auto;opacity:0;color:var(--emerald-light);transition:opacity .3s}
+.sidebar-nav a .nav-check.done{opacity:1}
+.sidebar-progress{padding:20px 24px;border-top:1px solid rgba(255,255,255,.08)}
+.sidebar-progress label{font-family:var(--mono);font-size:.65rem;text-transform:uppercase;letter-spacing:.1em;color:#adbdcc;display:block;margin-bottom:8px}
+.progress-track{height:4px;background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--amber),var(--coral-light));width:0%;transition:width .6s cubic-bezier(.4,0,.2,1);border-radius:2px}
+.progress-text{font-family:var(--mono);font-size:.7rem;color:#d4a530;margin-top:6px}
+
+/* ─── MOBILE ─── */
+.menu-toggle{display:none;position:fixed;top:12px;left:12px;z-index:200;width:40px;height:40px;border:none;background:var(--navy);color:#fff;border-radius:8px;font-size:1.2rem;cursor:pointer}
+@media(max-width:900px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .menu-toggle{display:flex;align-items:center;justify-content:center}
+  .main{margin-left:0!important}
+}
+
+/* ─── MAIN ─── */
+.main{margin-left:var(--sidebar-w);min-height:100vh}
+
+/* ─── HERO ─── */
+.hero{background:linear-gradient(135deg,var(--navy) 0%,var(--blue) 50%,var(--steel) 100%);color:#fff;padding:80px 60px 60px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;top:-50%;right:-20%;width:600px;height:600px;background:radial-gradient(circle,rgba(224,159,62,.12) 0%,transparent 70%);pointer-events:none}
+.hero-label{font-family:var(--mono);font-size:.65rem;text-transform:uppercase;letter-spacing:.15em;color:var(--amber);margin-bottom:12px}
+.hero h2{font-family:var(--display);font-size:2.6rem;line-height:1.15;max-width:600px;letter-spacing:-.02em}
+.hero h2 em{color:var(--amber-light);font-style:italic}
+.hero-meta{margin-top:20px;font-family:var(--mono);font-size:.75rem;color:#b0c4d8;line-height:1.8}
+.hero-actions{margin-top:24px;display:flex;gap:12px;flex-wrap:wrap}
+
+/* ─── CONTENT ─── */
+.content{max-width:960px;padding:0 60px 80px}
+section{padding-top:48px}
+section .section-label{font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:.15em;color:var(--steel);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+section .section-label::before{content:"";width:24px;height:1px;background:var(--steel)}
+section h3{font-family:var(--display);font-size:1.7rem;color:var(--navy);margin-bottom:16px;letter-spacing:-.01em}
+section p{margin-bottom:14px;color:#3a3a38;max-width:680px}
+
+/* ─── CARDS ─── */
+.formula-card{background:var(--warm-white);border:1px solid var(--sand);border-left:4px solid var(--amber);border-radius:0 8px 8px 0;padding:20px 24px;margin:20px 0}
+.formula-card .fc-label{font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:.12em;color:var(--steel);margin-bottom:10px}
+.formula-card .fc-formula{font-family:var(--mono);font-size:.95rem;font-weight:600;color:var(--navy);line-height:1.6;margin-bottom:6px}
+.formula-card .fc-excel{font-family:var(--mono);font-size:.78rem;color:var(--emerald);background:#e8f5e9;display:inline-block;padding:4px 10px;border-radius:4px;margin-top:6px}
+.formula-card .fc-note{font-size:.8rem;color:var(--steel);margin-top:8px;font-style:italic}
+
+.concept-box{background:linear-gradient(135deg,#eef2f7,#e4eaf1);border:1px solid #c8d6e5;border-radius:10px;padding:22px 24px;margin:20px 0}
+.concept-box h4{font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:.1em;color:var(--blue);margin-bottom:10px}
+.concept-box p{font-size:.88rem;color:var(--slate);margin-bottom:8px}
+.concept-box ul{margin:8px 0 0 18px;font-size:.86rem;color:var(--slate)}
+.concept-box li{margin-bottom:4px}
+
+.example-box{background:linear-gradient(135deg,#fdfcfa,#f7f3eb);border:1px solid var(--sand);border-radius:10px;padding:24px;margin:20px 0;overflow-x:auto}
+.example-box h4{font-family:var(--mono);font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--steel);margin-bottom:14px}
+.example-calc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-family:var(--mono);font-size:.85rem;color:var(--navy)}
+.example-calc .val{background:var(--amber-light);padding:3px 8px;border-radius:4px;font-weight:600}
+.example-calc .op{color:var(--steel);font-weight:600}
+.example-calc .result{background:var(--emerald);color:#fff;padding:3px 10px;border-radius:4px;font-weight:600}
+
+/* ─── STEP-BY-STEP ─── */
+.steps-box{background:#fff;border:1px solid var(--sand);border-radius:10px;padding:24px;margin:20px 0}
+.steps-box h4{font-family:var(--mono);font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--emerald);margin-bottom:16px}
+.step{display:flex;gap:14px;margin-bottom:16px;align-items:flex-start}
+.step-num{font-family:var(--display);font-size:1.2rem;color:var(--amber);min-width:28px;line-height:1.2}
+.step-text{font-size:.88rem;color:var(--slate);line-height:1.6;flex:1}
+.step-text code{font-family:var(--mono);font-size:.82rem;background:#e8f5e9;color:var(--emerald);padding:2px 6px;border-radius:3px;font-weight:500}
+.step-text .cell-ref{font-family:var(--mono);font-size:.78rem;background:var(--amber-light);color:var(--navy);padding:2px 6px;border-radius:3px;font-weight:600}
+
+/* ─── VERIFICATION PANEL ─── */
+.verify-panel{background:#fff;border:2px solid var(--sand);border-radius:12px;margin:24px 0;overflow:hidden}
+.verify-header{background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff;padding:18px 24px;font-family:var(--mono);font-size:.75rem;letter-spacing:.04em;display:flex;align-items:center;gap:10px}
+.verify-header svg{width:20px;height:20px;fill:var(--amber)}
+.verify-tabs{display:flex;border-bottom:1px solid var(--sand)}
+.verify-tab{flex:1;padding:12px 16px;font-family:var(--mono);font-size:.7rem;text-align:center;cursor:pointer;background:var(--warm-white);color:var(--steel);border:none;transition:all .2s;letter-spacing:.04em}
+.verify-tab.active{background:#fff;color:var(--navy);font-weight:600;box-shadow:inset 0 -2px 0 var(--amber)}
+.verify-tab:hover:not(.active){background:#f5f0e8}
+.verify-body{padding:24px}
+.verify-body.hidden{display:none}
+
+/* Quick check inputs */
+.check-row{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.check-label{font-family:var(--mono);font-size:.72rem;color:var(--slate);min-width:100px;font-weight:600}
+.check-input{font-family:var(--mono);font-size:.82rem;padding:8px 12px;border:2px solid var(--sand);border-radius:6px;width:160px;transition:border-color .2s;background:#fff}
+.check-input:focus{border-color:var(--blue-light);outline:2px solid var(--blue-light);outline-offset:1px}
+.check-input:focus:not(:focus-visible){outline:none}
+.check-input.correct{border-color:var(--emerald);background:#f0faf4}
+.check-input.incorrect{border-color:var(--coral);background:#fef2f0}
+.check-icon{font-size:1.1rem;min-width:24px;text-align:center}
+.check-msg{font-family:var(--mono);font-size:.68rem;flex-basis:100%;margin-left:112px;margin-top:-6px;margin-bottom:6px}
+.check-msg.err{color:var(--coral)}
+.check-msg.ok{color:var(--emerald)}
+.check-msg.diag{color:var(--blue);background:#eef4fa;padding:6px 10px;border-radius:4px;border-left:3px solid var(--blue-light)}
+
+/* File upload */
+.upload-zone{border:2px dashed var(--sand);border-radius:10px;padding:32px 24px;text-align:center;cursor:pointer;transition:all .2s;background:var(--warm-white)}
+.upload-zone:hover,.upload-zone.dragover{border-color:var(--blue-light);background:#eef4fa}
+.upload-zone p{font-family:var(--mono);font-size:.75rem;color:var(--steel);margin:0}
+.upload-zone .upload-icon{font-size:2rem;margin-bottom:8px;display:block}
+.upload-zone input[type="file"]{display:none}
+
+/* Scorecard */
+.scorecard{margin-top:16px;border:1px solid var(--sand);border-radius:8px;overflow:hidden}
+.scorecard-header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;font-family:var(--mono);font-size:.75rem}
+.scorecard-header.pass{background:#e8f5e9;color:var(--emerald)}
+.scorecard-header.fail{background:#fef2f0;color:var(--coral)}
+.scorecard-header.partial{background:#fff8e1;color:#b8860b}
+.scorecard-details{padding:12px 18px;font-family:var(--mono);font-size:.7rem;color:var(--slate);max-height:200px;overflow-y:auto;border-top:1px solid var(--sand);background:#fff}
+.scorecard-details .sc-row{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #f5f0e8}
+.scorecard-details .sc-row.err{color:var(--coral);font-weight:500}
+
+/* ─── HINTS ─── */
+.hints-box{margin:20px 0}
+.hint-btn{font-family:var(--mono);font-size:.7rem;padding:8px 16px;border:1px solid var(--sand);background:var(--warm-white);border-radius:6px;cursor:pointer;transition:all .2s;color:var(--steel);margin-right:8px;margin-bottom:8px}
+.hint-btn:hover{background:var(--sand);color:var(--navy)}
+.hint-btn.revealed{background:var(--amber-light);color:var(--navy);border-color:var(--amber)}
+.hint-btn:disabled{opacity:.4;cursor:default}
+.hint-content{background:#fffbf0;border:1px solid var(--amber-light);border-left:4px solid var(--amber);border-radius:0 8px 8px 0;padding:16px 20px;margin-top:10px;font-size:.86rem;color:var(--slate);display:none}
+.hint-content.visible{display:block;animation:fadeSlide .3s ease}
+.hint-content code{font-family:var(--mono);font-size:.82rem;background:#e8f5e9;color:var(--emerald);padding:2px 6px;border-radius:3px}
+.hint-content strong{color:var(--navy)}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ─── BUTTONS ─── */
+.btn{font-family:var(--mono);font-size:.75rem;font-weight:600;letter-spacing:.04em;padding:12px 24px;border:none;border-radius:6px;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:8px}
+.btn-primary{background:var(--navy);color:#fff}
+.btn-primary:hover{background:var(--blue);transform:translateY(-1px);box-shadow:0 4px 12px rgba(13,27,42,.25)}
+.btn-primary:disabled{background:var(--sky);cursor:default;transform:none;box-shadow:none;opacity:.6}
+.btn-secondary{background:var(--warm-white);color:var(--navy);border:1px solid var(--sand)}
+.btn-secondary:hover{background:var(--sand)}
+.btn-success{background:var(--emerald);color:#fff}
+.btn-success:hover{background:var(--emerald-light)}
+.btn-download{background:linear-gradient(135deg,var(--emerald),var(--emerald-light));color:#fff;font-size:.8rem;padding:14px 28px}
+.btn-download:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(45,106,79,.3)}
+.btn-group{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}
+
+/* ─── BADGE ─── */
+.badge{font-family:var(--mono);font-size:.65rem;text-transform:uppercase;letter-spacing:.08em;padding:3px 8px;border-radius:10px;display:inline-block}
+.badge-pending{background:#ffeaa7;color:#5a4c18}
+.badge-done{background:#b7e4c7;color:#14331e}
+
+/* ─── CHART ─── */
+.chart-container{background:#fff;border:1px solid var(--sand);border-radius:10px;padding:24px;margin:24px 0}
+.chart-container canvas{width:100%!important;max-height:400px}
+.chart-controls{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.chart-toggle{font-family:var(--mono);font-size:.68rem;padding:7px 14px;border:1px solid var(--sand);background:var(--warm-white);border-radius:20px;cursor:pointer;transition:all .2s}
+.chart-toggle.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+
+/* ─── DISCUSSION ─── */
+.discussion-card{background:#fff;border:1px solid var(--sand);border-radius:10px;margin:16px 0;overflow:hidden}
+.discussion-card .dc-header{padding:18px 22px;cursor:pointer;display:flex;align-items:flex-start;gap:14px;transition:background .2s}
+.discussion-card .dc-header:hover{background:#faf8f4}
+.discussion-card .dc-num{font-family:var(--display);font-size:1.4rem;color:var(--amber);line-height:1;min-width:28px}
+.discussion-card .dc-q{font-size:.92rem;color:var(--navy);flex:1;line-height:1.5}
+.discussion-card .dc-arrow{font-size:.8rem;color:var(--sky);transition:transform .3s;margin-top:4px}
+.discussion-card.open .dc-arrow{transform:rotate(180deg)}
+.discussion-card .dc-body{max-height:0;overflow:hidden;transition:max-height .4s ease}
+.discussion-card.open .dc-body{max-height:3000px}
+.dc-inner{padding:0 22px 22px;border-top:1px solid #ece7dd}
+.dc-inner h5{font-family:var(--mono);font-size:.65rem;text-transform:uppercase;letter-spacing:.1em;color:var(--emerald);margin:14px 0 8px}
+.dc-inner p,.dc-inner li{font-size:.88rem;color:#444;line-height:1.6}
+.dc-inner ul{margin:4px 0 8px 18px}
+
+/* ─── PREDICTION / CALCULATOR ─── */
+.pred-calc{background:var(--warm-white);border:1px solid var(--sand);border-radius:8px;padding:18px 20px;margin:12px 0}
+.pred-calc label{font-family:var(--mono);font-size:.65rem;color:var(--steel);display:block;margin-bottom:4px}
+.pred-calc input{font-family:var(--mono);font-size:.8rem;padding:6px 10px;border:1px solid var(--sand);border-radius:4px;width:140px;background:#fff}
+.pred-row{display:flex;gap:16px;align-items:end;flex-wrap:wrap;margin-bottom:8px}
+.pred-result{font-family:var(--mono);font-size:.82rem;color:var(--navy);margin-top:10px;padding:10px;background:#fff;border-radius:4px;border:1px solid var(--sand)}
+
+/* ─── REFERENCE TABLE ─── */
+.ref-table-wrap{overflow-x:auto;margin:24px 0;border:1px solid var(--sand);border-radius:8px;max-height:500px;overflow-y:auto}
+.ref-table-wrap table{width:100%;border-collapse:collapse;font-size:.72rem}
+.ref-table-wrap thead{position:sticky;top:0;z-index:5}
+.ref-table-wrap th{font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;background:var(--navy);color:#d0dce8;padding:8px 10px;text-align:right;white-space:nowrap}
+.ref-table-wrap th:first-child{text-align:center}
+.ref-table-wrap td{padding:5px 10px;border-bottom:1px solid #ece7dd;text-align:right;font-family:var(--mono);font-size:.72rem;white-space:nowrap}
+.ref-table-wrap td:first-child{text-align:center}
+.ref-table-wrap tr:nth-child(even){background:#faf8f4}
+.ref-table-wrap tr:nth-child(odd){background:#fff}
+.ref-table-wrap td.col-interest{color:var(--emerald)}
+.ref-table-wrap td.col-ds{color:var(--blue)}
+.ref-table-wrap td.col-rate{color:var(--coral)}
+.ref-table-wrap td.empty{color:#ccc}
+.ref-table-wrap tfoot td{font-weight:700;background:var(--sand);border-top:2px solid var(--steel)}
+
+/* ─── TOOLTIP ─── */
+.tip{position:relative;border-bottom:1px dashed var(--amber);cursor:help;display:inline}
+.tip .tiptext{visibility:hidden;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;font-family:var(--mono);font-size:.68rem;padding:8px 12px;border-radius:6px;white-space:nowrap;z-index:50;pointer-events:none;opacity:0;transition:opacity .2s}
+.tip .tiptext::after{content:"";position:absolute;top:100%;left:50%;margin-left:-5px;border:5px solid transparent;border-top-color:var(--navy)}
+.tip:hover .tiptext,.tip:focus .tiptext{visibility:visible;opacity:1}
+
+/* ─── ANIMATIONS ─── */
+.fade-in{opacity:0;transform:translateY(20px);transition:all .6s cubic-bezier(.4,0,.2,1)}
+.fade-in.visible{opacity:1;transform:translateY(0)}
+
+/* ─── TOAST ─── */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--navy);color:#fff;font-family:var(--mono);font-size:.75rem;padding:14px 20px;border-radius:8px;z-index:500;opacity:0;transform:translateY(10px);transition:all .3s;pointer-events:none}
+.toast.show{opacity:1;transform:translateY(0);pointer-events:auto}
+
+.footer{text-align:center;padding:40px 60px;border-top:1px solid var(--sand);font-family:var(--mono);font-size:.72rem;color:var(--steel)}
+
+/* ─── REVEAL TOGGLE ─── */
+.reveal-toggle{font-family:var(--mono);font-size:.7rem;color:var(--steel);cursor:pointer;padding:8px 0;display:inline-flex;align-items:center;gap:6px;transition:color .2s}
+.reveal-toggle:hover{color:var(--navy)}
+
+/* ─── SKIP NAV ─── */
+.skip-link{position:absolute;top:-100%;left:16px;background:var(--navy);color:#fff;font-family:var(--mono);font-size:.85rem;padding:12px 20px;border-radius:0 0 6px 6px;z-index:1000;transition:top .2s}
+.skip-link:focus{top:0}
+
+/* ─── FOCUS VISIBLE ─── */
+*:focus-visible{outline:3px solid var(--amber);outline-offset:2px;border-radius:2px}
+button:focus-visible,.btn:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.sidebar-nav a:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+
+/* ─── REDUCED MOTION ─── */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:0.01ms!important;animation-iteration-count:1!important;transition-duration:0.01ms!important;scroll-behavior:auto!important}
+  .fade-in{opacity:1;transform:none}
+}
+
+@media(max-width:900px){
+  .hero{padding:60px 24px 40px}
+  .hero h2{font-size:1.8rem}
+  .content{padding:0 24px 60px}
+  .check-row{flex-direction:column;align-items:stretch}
+  .check-label{min-width:auto}
+  .check-input{width:100%}
+}
+</style>
+</head>
+<body>
+
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<button class="menu-toggle" onclick="var s=document.querySelector('.sidebar');s.classList.toggle('open');this.setAttribute('aria-expanded',s.classList.contains('open'))" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="sidebar">&#9776;</button>
+
+<nav class="sidebar" id="sidebar" aria-label="Tutorial navigation">
+  <div class="sidebar-brand">
+    <h1>Debt Service</h1>
+    <p>Excel Exercise #5</p>
+  </div>
+  <div class="sidebar-nav">
+    <a href="#getting-started" class="active" aria-current="true"><span class="nav-num" style="color:var(--sky)">&#9670;</span>Getting Started</a>
+    <a href="#task1" data-task="1"><span class="nav-num">01</span>Interest &amp; Debt Service<span class="nav-check" id="nav-check-1" aria-hidden="true">&#10003;</span></a>
+    <a href="#task2" data-task="2"><span class="nav-num">02</span>Bond Metrics (NIC)<span class="nav-check" id="nav-check-2" aria-hidden="true">&#10003;</span></a>
+    <a href="#task3" data-task="3"><span class="nav-num">03</span>I&amp;S Tax Rate Analysis<span class="nav-check" id="nav-check-3" aria-hidden="true">&#10003;</span></a>
+    <a href="#task4" data-task="4"><span class="nav-num">04</span>Visualize the Schedule<span class="nav-check" id="nav-check-4" aria-hidden="true">&#10003;</span></a>
+    <a href="#discussion" style="margin-top:8px;border-top:1px solid rgba(255,255,255,.06);padding-top:16px"><span class="nav-num" style="color:var(--sky)">&#9670;</span>Discussion</a>
+    <a href="#answer-key"><span class="nav-num" style="color:var(--sky)">&#9670;</span>Answer Key</a>
+  </div>
+  <div class="sidebar-progress">
+    <label>Progress</label>
+    <div class="progress-track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="4" aria-label="Task completion progress" id="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+    <div class="progress-text" id="progress-text" aria-live="polite">0 / 4 tasks verified</div>
+  </div>
+</nav>
+
+<main class="main" id="main-content">
+  <!-- ═══════════════ HERO ═══════════════ -->
+  <div class="hero">
+    <div class="hero-label">Hands-On Tutorial</div>
+    <h2>Budgeting for <em>Debt Service</em> Using Constant Principal</h2>
+    <div class="hero-meta">
+      Based on the exercise by Lewis F. McLain, Jr.<br>
+      Local Government Budgeting &mdash; Public Administration
+    </div>
+    <div class="hero-actions">
+      <button class="btn btn-download" onclick="downloadStarterXLSX()">&#11015; Download Starter Spreadsheet</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- ═══════════════ GETTING STARTED ═══════════════ -->
+    <section id="getting-started" class="fade-in">
+      <div class="section-label">Getting Started</div>
+      <h3>Understanding Municipal Debt Service</h3>
+      <p>In this exercise you will build a complete debt service schedule for a $20 million municipal serial bond issue with level (constant) principal payments. You will compute interest costs using the SUMPRODUCT concept, calculate key bond metrics, and analyze the local government's debt capacity.</p>
+
+      <div class="concept-box">
+        <h4>Key Concepts</h4>
+        <p>Debt service is often a significant part of local government budgets &mdash; as much as one-third of the property tax rate. This exercise covers:</p>
+        <ul>
+          <li><strong>Serial bonds</strong> &mdash; bonds with staggered maturities ($1M per year for 20 years)</li>
+          <li><strong>Yield curve</strong> &mdash; longer maturities carry higher coupon rates due to greater risk</li>
+          <li><strong>SUMPRODUCT interest</strong> &mdash; each year's interest = sum of (outstanding principal for each maturity &times; its coupon rate)</li>
+          <li><strong>Bond-years</strong> &mdash; a factor accounting for the serial maturity structure</li>
+          <li><strong>Net Interest Cost (NIC)</strong> vs <strong>True Interest Cost (TIC)</strong> &mdash; two ways to measure borrowing cost</li>
+          <li><strong>I&amp;S tax rate</strong> &mdash; the property tax rate needed to fund annual debt service</li>
+        </ul>
+      </div>
+
+      <div class="steps-box">
+        <h4>Setup Instructions</h4>
+        <div class="step"><div class="step-num">1.</div><div class="step-text">Click <strong>Download Starter Spreadsheet</strong> above to get the .xlsx file with bond assumptions and the yield curve pre-filled.</div></div>
+        <div class="step"><div class="step-num">2.</div><div class="step-text">Open the file in Excel or Google Sheets. You'll see key assumptions in columns A&ndash;C and empty columns D&ndash;M for your work.</div></div>
+        <div class="step"><div class="step-num">3.</div><div class="step-text">Complete each task below, then use the <strong>Quick Check</strong> or <strong>Full Check</strong> panels to verify your answers.</div></div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ TASK 1 ═══════════════ -->
+    <section id="task1" class="fade-in">
+      <div class="section-label">Task 1</div>
+      <h3>Compute Interest &amp; Debt Service</h3>
+      <span class="badge badge-pending" id="badge-1">Pending</span>
+
+      <p>The interest column (G) is the most complex computation in this exercise. Each year, multiple bond series are outstanding, each with its own coupon rate. You need to calculate how much total interest is owed in each year.</p>
+
+      <div class="concept-box">
+        <h4>How SUMPRODUCT Interest Works</h4>
+        <p>In Year 1, all 20 maturities are outstanding. The interest is the sum of ($1M &times; each maturity's coupon rate). In Year 2, only 19 maturities remain (the Year 1 bonds have matured), so you sum ($1M &times; remaining 19 coupon rates). And so on.</p>
+        <p>In Excel, this is expressed using <strong>SUMPRODUCT</strong> on the coupon rates for the remaining maturities.</p>
+      </div>
+
+      <div class="formula-card">
+        <div class="fc-label">Interest Formula (Year n)</div>
+        <div class="fc-formula">Interest(n) = Principal &times; &Sigma;(Coupon rates for years n through 20)</div>
+        <div class="fc-excel">=SUMPRODUCT($E$5:$E$24,$F5:$F24) &larr; anchored top, sliding bottom</div>
+        <div class="fc-note">The $E$5:$E$24 range is the principal column (all $1M). The F column range starts at the current row and extends to F24 (last maturity). As you move down, fewer maturities remain.</div>
+      </div>
+
+      <div class="example-box">
+        <h4>Worked Example &mdash; Year 1 Interest</h4>
+        <div class="example-calc">
+          <span>$1,000,000 &times; (</span>
+          <span class="val">0.18%</span><span class="op">+</span>
+          <span class="val">0.32%</span><span class="op">+</span>
+          <span class="val">0.56%</span><span class="op">+ &hellip; +</span>
+          <span class="val">3.31%</span><span>)</span>
+          <span class="op">=</span>
+          <span class="result">$418,600</span>
+        </div>
+        <p style="font-size:.8rem;color:var(--steel);margin-top:10px;">Sum of all 20 coupon rates &times; $1M principal per maturity = $418,600 in Year 1</p>
+      </div>
+
+      <div class="formula-card">
+        <div class="fc-label">Debt Service Formula</div>
+        <div class="fc-formula">Debt Service = Principal + Interest</div>
+        <div class="fc-excel">=E5+G5</div>
+      </div>
+
+      <div class="steps-box">
+        <h4>Steps</h4>
+        <div class="step"><div class="step-num">1.</div><div class="step-text">In cell <span class="cell-ref">G5</span>, enter <code>=SUMPRODUCT($E$5:$E$24,$F5:$F24)</code>. This sums the product of each principal &times; its coupon rate for all 20 maturities.</div></div>
+        <div class="step"><div class="step-num">2.</div><div class="step-text">In cell <span class="cell-ref">G6</span>, enter <code>=SUMPRODUCT($E$6:$E$24,$F6:$F24)</code>. Notice the start row shifts down &mdash; Year 1 bonds have matured.</div></div>
+        <div class="step"><div class="step-num">3.</div><div class="step-text">Copy the formula down through <span class="cell-ref">G24</span>. Each row automatically excludes matured bonds.</div></div>
+        <div class="step"><div class="step-num">4.</div><div class="step-text">In cell <span class="cell-ref">H5</span>, enter <code>=E5+G5</code> for debt service. Copy down through <span class="cell-ref">H24</span>.</div></div>
+        <div class="step"><div class="step-num">5.</div><div class="step-text">In cells <span class="cell-ref">E25</span>, <span class="cell-ref">G25</span>, and <span class="cell-ref">H25</span>, enter <code>=SUM()</code> formulas for the totals row.</div></div>
+      </div>
+
+      <!-- HINTS -->
+      <div class="hints-box" id="hints-1" role="group" aria-label="Hints for Task 1">
+        <button class="hint-btn" onclick="revealHint(1,0)">Hint 1 &mdash; Conceptual</button>
+        <button class="hint-btn" onclick="revealHint(1,1)" disabled>Hint 2 &mdash; Specific</button>
+        <button class="hint-btn" onclick="revealHint(1,2)" disabled>Hint 3 &mdash; Formula</button>
+        <div class="hint-content" id="hint-1-0">Think of it this way: in Year 5, bonds from Years 1&ndash;4 have already matured. So you only pay interest on the remaining 16 maturities (Years 5&ndash;20). The SUMPRODUCT formula handles this automatically by shrinking the range.</div>
+        <div class="hint-content" id="hint-1-1">The key is the <strong>absolute reference</strong> on the principal column <code>$E$5:$E$24</code> and the <strong>relative reference</strong> on the coupon column. When you copy the formula from G5 to G6, the coupon range shifts from <code>$F5:$F24</code> to <code>$F6:$F24</code>, excluding Year 1.</div>
+        <div class="hint-content" id="hint-1-2">For Year 1 (G5): <code>=SUMPRODUCT($E$5:$E$24,$F5:$F24)</code> = $418,600<br>For Year 2 (G6): <code>=SUMPRODUCT($E$6:$E$24,$F6:$F24)</code> = $416,800<br>For Year 20 (G24): <code>=SUMPRODUCT($E$24:$E$24,$F24:$F24)</code> = $33,100<br>Total Interest (G25): <code>=SUM(G5:G24)</code> = $5,530,700</div>
+      </div>
+
+      <!-- VERIFY -->
+      <div class="verify-panel" id="verify-1">
+        <div class="verify-header"><svg viewBox="0 0 24 24"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>Verify Your Work &mdash; Task 1</div>
+        <div class="verify-tabs" role="tablist">
+          <button class="verify-tab active" role="tab" aria-selected="true" onclick="switchTab(1,'quick',this)">Quick Check</button>
+          <button class="verify-tab" role="tab" aria-selected="false" onclick="switchTab(1,'upload',this)">Upload File</button>
+        </div>
+        <div class="verify-body" id="verify-1-quick">
+          <p style="font-size:.82rem;color:var(--steel);margin-bottom:16px;">Enter the values from your spreadsheet:</p>
+          <div class="check-row">
+            <span class="check-label">G5 (Yr 1 Int):</span>
+            <input class="check-input" id="q1-g5" placeholder="e.g. 418600">
+            <span class="check-icon" id="q1-g5-icon"></span>
+          </div>
+          <div class="check-row">
+            <span class="check-label">G10 (Yr 6 Int):</span>
+            <input class="check-input" id="q1-g10" placeholder="e.g. 388200">
+            <span class="check-icon" id="q1-g10-icon"></span>
+          </div>
+          <div class="check-row">
+            <span class="check-label">G25 (Total Int):</span>
+            <input class="check-input" id="q1-g25" placeholder="e.g. 5530700">
+            <span class="check-icon" id="q1-g25-icon"></span>
+          </div>
+          <div class="check-row">
+            <span class="check-label">H5 (Yr 1 DS):</span>
+            <input class="check-input" id="q1-h5" placeholder="e.g. 1418600">
+            <span class="check-icon" id="q1-h5-icon"></span>
+          </div>
+          <div class="check-row">
+            <span class="check-label">H25 (Total DS):</span>
+            <input class="check-input" id="q1-h25" placeholder="e.g. 25530700">
+            <span class="check-icon" id="q1-h25-icon"></span>
+          </div>
+          <button class="btn btn-primary" onclick="quickCheck(1)" style="margin-top:12px;">Check Answers</button>
+          <div id="q1-result" style="margin-top:12px;" aria-live="polite"></div>
+        </div>
+        <div class="verify-body hidden" id="verify-1-upload">
+          <div class="upload-zone" id="upload-1" onclick="document.getElementById('file-1').click()" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="event.preventDefault();this.classList.remove('dragover');handleUpload(1,event.dataTransfer.files[0])">
+            <span class="upload-icon">&#128196;</span>
+            <p>Drop your .xlsx file here or click to browse</p>
+            <input type="file" id="file-1" accept=".xlsx,.xls,.csv" onchange="handleUpload(1,this.files[0])">
+          </div>
+          <div id="upload-1-result"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ TASK 2 ═══════════════ -->
+    <section id="task2" class="fade-in">
+      <div class="section-label">Task 2</div>
+      <h3>Calculate Bond Metrics (NIC)</h3>
+      <span class="badge badge-pending" id="badge-2">Pending</span>
+
+      <p>Now compute the summary metrics that allow budget analysts to compare bond issues: bond-years, average life, average interest rate (Net Interest Cost), and True Interest Cost.</p>
+
+      <div class="concept-box">
+        <h4>Bond-Years Explained</h4>
+        <p>Bond-years account for how long each dollar of principal is outstanding. For $1M maturing in Year 1, that's $1M &times; 1 = 1,000,000 bond-years. For $1M maturing in Year 20, that's $1M &times; 20 = 20,000,000 bond-years.</p>
+        <p>Total bond-years = SUMPRODUCT(Principal per year &times; Years outstanding). With $1M per year for 20 years: 1M&times;1 + 1M&times;2 + &hellip; + 1M&times;20 = $210,000,000.</p>
+      </div>
+
+      <div class="formula-card">
+        <div class="fc-label">Bond-Years</div>
+        <div class="fc-formula">Bond-Years = SUMPRODUCT(Principal &times; Year Numbers)</div>
+        <div class="fc-excel">=SUMPRODUCT(E5:E24,D5:D24)</div>
+      </div>
+
+      <div class="formula-card">
+        <div class="fc-label">Average Life</div>
+        <div class="fc-formula">Average Life = Bond-Years &divide; Par Amount</div>
+        <div class="fc-excel">=E27/B5</div>
+        <div class="fc-note">For level principal schedules, average life always equals (term &divide; 2) + 0.5</div>
+      </div>
+
+      <div class="formula-card">
+        <div class="fc-label">Average Interest Rate (NIC)</div>
+        <div class="fc-formula">NIC = Total Interest &divide; Bond-Years</div>
+        <div class="fc-excel">=G25/E27</div>
+      </div>
+
+      <div class="formula-card">
+        <div class="fc-label">True Interest Cost (TIC)</div>
+        <div class="fc-formula">TIC = IRR of the debt service stream</div>
+        <div class="fc-excel">=IRR(I4:I24)</div>
+        <div class="fc-note">The IRR column has the par amount as a positive cash inflow in I4, then negative debt service payments in I5:I24.</div>
+      </div>
+
+      <!-- HINTS -->
+      <div class="hints-box" id="hints-2" role="group" aria-label="Hints for Task 2">
+        <button class="hint-btn" onclick="revealHint(2,0)">Hint 1 &mdash; Conceptual</button>
+        <button class="hint-btn" onclick="revealHint(2,1)" disabled>Hint 2 &mdash; Specific</button>
+        <button class="hint-btn" onclick="revealHint(2,2)" disabled>Hint 3 &mdash; Formula</button>
+        <div class="hint-content" id="hint-2-0">Bond-years is the <strong>weighted</strong> measure of how long money is borrowed. Think of SUMPRODUCT as a dot product: each principal amount multiplied by the number of years it's outstanding.</div>
+        <div class="hint-content" id="hint-2-1">For the IRR/TIC calculation, you need a column with cash flows. Cell I4 should contain the positive par amount ($20,000,000), and cells I5:I24 should contain the <strong>negative</strong> debt service payments (-H5 through -H24). The IRR function finds the discount rate that makes NPV = 0.</div>
+        <div class="hint-content" id="hint-2-2">Bond-Years (E27): <code>=SUMPRODUCT(E5:E24,D5:D24)</code> = 210,000,000<br>Average Life (E29): <code>=E27/B5</code> = 10.5<br>NIC (E31): <code>=G25/E27</code> = 2.6337%<br>TIC (E33): <code>=IRR(I4:I24)</code> = 2.5919%</div>
+      </div>
+
+      <!-- VERIFY -->
+      <div class="verify-panel" id="verify-2">
+        <div class="verify-header"><svg viewBox="0 0 24 24"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>Verify Your Work &mdash; Task 2</div>
+        <div class="verify-tabs" role="tablist">
+          <button class="verify-tab active" role="tab" aria-selected="true" onclick="switchTab(2,'quick',this)">Quick Check</button>
+          <button class="verify-tab" role="tab" aria-selected="false" onclick="switchTab(2,'upload',this)">Upload File</button>
+        </div>
+        <div class="verify-body" id="verify-2-quick">
+          <p style="font-size:.82rem;color:var(--steel);margin-bottom:16px;">Enter your computed metrics:</p>
+          <div class="check-row">
+            <span class="check-label">Bond-Years:</span>
+            <input class="check-input" id="q2-by" placeholder="e.g. 210000000">
+            <span class="check-icon" id="q2-by-icon"></span>
+          </div>
+          <div class="check-row">
+            <span class="check-label">Avg Life:</span>
+            <input class="check-input" id="q2-al" placeholder="e.g. 10.5">
+            <span class="check-icon" id="q2-al-icon"></span>
+          </div>
+          <div class="check-row">
+            <span class="check-label">NIC (%):</span>
+            <input class="check-input" id="q2-nic" placeholder="e.g. 2.6337">
+            <span class="check-icon" id="q2-nic-icon"></span>
+          </div>
+          <div class="check-row">
+            <span class="check-label">TIC (%):</span>
+            <input class="check-input" id="q2-tic" placeholder="e.g. 2.5919">
+            <span class="check-icon" id="q2-tic-icon"></span>
+          </div>
+          <button class="btn btn-primary" onclick="quickCheck(2)" style="margin-top:12px;">Check Answers</button>
+          <div id="q2-result" style="margin-top:12px;" aria-live="polite"></div>
+        </div>
+        <div class="verify-body hidden" id="verify-2-upload">
+          <div class="upload-zone" id="upload-2" onclick="document.getElementById('file-2').click()" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="event.preventDefault();this.classList.remove('dragover');handleUpload(2,event.dataTransfer.files[0])">
+            <span class="upload-icon">&#128196;</span>
+            <p>Drop your .xlsx file here or click to browse</p>
+            <input type="file" id="file-2" accept=".xlsx,.xls,.csv" onchange="handleUpload(2,this.files[0])">
+          </div>
+          <div id="upload-2-result"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ TASK 3 ═══════════════ -->
+    <section id="task3" class="fade-in">
+      <div class="section-label">Task 3</div>
+      <h3>I&amp;S Tax Rate &amp; Debt Capacity</h3>
+      <span class="badge badge-pending" id="badge-3">Pending</span>
+
+      <p>Now analyze whether the local government can afford this debt by computing the required Interest &amp; Sinking Fund (I&amp;S) property tax rate and determining how much additional debt capacity exists.</p>
+
+      <div class="concept-box">
+        <h4>Tax Rate Analysis</h4>
+        <p>The tax base starts at $600 million and grows 2% annually. Each year, the I&amp;S tax rate is computed as:</p>
+        <ul>
+          <li><strong>Tax Base</strong> = initial base &times; (1 + growth rate)<sup>year-1</sup></li>
+          <li><strong>I&amp;S Rate</strong> = Debt Service &divide; Tax Base (expressed per $100)</li>
+          <li>The <strong>maximum I&amp;S rate</strong> occurs in Year 1 (highest debt service, lowest tax base)</li>
+          <li><strong>Debt capacity</strong> = (Max I&amp;S Rate &minus; Current I&amp;S Rate) &times; Tax Base in each year</li>
+        </ul>
+      </div>
+
+      <div class="formula-card">
+        <div class="fc-label">Tax Base Growth (Column J)</div>
+        <div class="fc-formula">Tax Base(n) = Initial Base &times; (1 + Growth Rate)<sup>n-1</sup></div>
+        <div class="fc-excel">J5: =B11 &nbsp;&nbsp; J6: =J5*(1+$B$12)</div>
+      </div>
+
+      <div class="formula-card">
+        <div class="fc-label">I&amp;S Rate Needed (Column K)</div>
+        <div class="fc-formula">I&amp;S Rate = Debt Service &divide; Tax Base</div>
+        <div class="fc-excel">=H5/J5</div>
+        <div class="fc-note">This gives the rate per $100 of assessed value. Year 1's rate ($0.2364) is the maximum.</div>
+      </div>
+
+      <div class="formula-card">
+        <div class="fc-label">Change from Year 1 (Column L)</div>
+        <div class="fc-formula">Change = Max I&amp;S Rate &minus; Current I&amp;S Rate</div>
+        <div class="fc-excel">=K$5-K6</div>
+      </div>
+
+      <div class="formula-card">
+        <div class="fc-label">Available Debt Capacity Stream (Column M)</div>
+        <div class="fc-formula">Capacity = Change &times; Tax Base</div>
+        <div class="fc-excel">=L6*J6</div>
+        <div class="fc-note">Year 1 has no capacity (L5=0). Years 2&ndash;20 show the annual capacity available for additional debt.</div>
+      </div>
+
+      <div class="formula-card">
+        <div class="fc-label">NPV of Debt Capacity (M27)</div>
+        <div class="fc-formula">NPV = Net Present Value of the capacity stream at the TIC rate</div>
+        <div class="fc-excel">=NPV(E33,M6:M24)</div>
+        <div class="fc-note">Discounts future capacity to present value using the True Interest Cost rate.</div>
+      </div>
+
+      <!-- HINTS -->
+      <div class="hints-box" id="hints-3" role="group" aria-label="Hints for Task 3">
+        <button class="hint-btn" onclick="revealHint(3,0)">Hint 1 &mdash; Conceptual</button>
+        <button class="hint-btn" onclick="revealHint(3,1)" disabled>Hint 2 &mdash; Specific</button>
+        <button class="hint-btn" onclick="revealHint(3,2)" disabled>Hint 3 &mdash; Formula</button>
+        <div class="hint-content" id="hint-3-0">The I&amp;S rate declines over time for two reasons: (1) interest payments decrease as bonds mature, and (2) the tax base grows. The gap between Year 1's rate and each subsequent year's rate represents the <strong>capacity</strong> to take on more debt without raising taxes.</div>
+        <div class="hint-content" id="hint-3-1">For the NPV calculation, use the TIC rate as the discount rate. This converts the future stream of available capacity into today's dollars. The NPV tells the council how much <strong>additional principal</strong> could be borrowed today and serviced within the existing tax rate.</div>
+        <div class="hint-content" id="hint-3-2">Tax Base Year 1 (J5): <code>=B11</code> = $600,000,000<br>Tax Base Year 2 (J6): <code>=J5*(1+$B$12)</code> = $612,000,000<br>I&amp;S Rate Year 1 (K5): <code>=H5/J5</code> = 0.23643<br>Change Year 2 (L6): <code>=K$5-K6</code> = 0.00493<br>Capacity Year 2 (M6): <code>=L6*J6</code> = $30,172<br>NPV (M27): <code>=NPV(E33,M6:M24)</code> = $6,315,000</div>
+      </div>
+
+      <!-- VERIFY -->
+      <div class="verify-panel" id="verify-3">
+        <div class="verify-header"><svg viewBox="0 0 24 24"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>Verify Your Work &mdash; Task 3</div>
+        <div class="verify-tabs" role="tablist">
+          <button class="verify-tab active" role="tab" aria-selected="true" onclick="switchTab(3,'quick',this)">Quick Check</button>
+          <button class="verify-tab" role="tab" aria-selected="false" onclick="switchTab(3,'upload',this)">Upload File</button>
+        </div>
+        <div class="verify-body" id="verify-3-quick">
+          <p style="font-size:.82rem;color:var(--steel);margin-bottom:16px;">Enter values from your spreadsheet:</p>
+          <div class="check-row">
+            <span class="check-label">K5 (Yr 1 I&amp;S Rate):</span>
+            <input class="check-input" id="q3-k5" placeholder="e.g. 0.23643">
+            <span class="check-icon" id="q3-k5-icon"></span>
+          </div>
+          <div class="check-row">
+            <span class="check-label">K10 (Yr 6 I&amp;S Rate):</span>
+            <input class="check-input" id="q3-k10" placeholder="e.g. 0.20956">
+            <span class="check-icon" id="q3-k10-icon"></span>
+          </div>
+          <div class="check-row">
+            <span class="check-label">M6 (Yr 2 Capacity):</span>
+            <input class="check-input" id="q3-m6" placeholder="e.g. 30172">
+            <span class="check-icon" id="q3-m6-icon"></span>
+          </div>
+          <div class="check-row">
+            <span class="check-label">M27 (NPV Capacity):</span>
+            <input class="check-input" id="q3-m27" placeholder="e.g. 6315000">
+            <span class="check-icon" id="q3-m27-icon"></span>
+          </div>
+          <button class="btn btn-primary" onclick="quickCheck(3)" style="margin-top:12px;">Check Answers</button>
+          <div id="q3-result" style="margin-top:12px;" aria-live="polite"></div>
+        </div>
+        <div class="verify-body hidden" id="verify-3-upload">
+          <div class="upload-zone" id="upload-3" onclick="document.getElementById('file-3').click()" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="event.preventDefault();this.classList.remove('dragover');handleUpload(3,event.dataTransfer.files[0])">
+            <span class="upload-icon">&#128196;</span>
+            <p>Drop your .xlsx file here or click to browse</p>
+            <input type="file" id="file-3" accept=".xlsx,.xls,.csv" onchange="handleUpload(3,this.files[0])">
+          </div>
+          <div id="upload-3-result"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ TASK 4 ═══════════════ -->
+    <section id="task4" class="fade-in">
+      <div class="section-label">Task 4</div>
+      <h3>Visualize the Debt Schedule</h3>
+      <span class="badge badge-pending" id="badge-4">Pending</span>
+
+      <p>Create visualizations of the debt service schedule and yield curve to understand the structure of the bond issue. Review the charts below and recreate similar visualizations in your spreadsheet.</p>
+
+      <div class="chart-container">
+        <div class="chart-controls">
+          <button class="chart-toggle active" onclick="toggleDS(this,'principal')">Principal</button>
+          <button class="chart-toggle active" onclick="toggleDS(this,'interest')">Interest</button>
+          <button class="chart-toggle" onclick="toggleDS(this,'capacity')">Debt Capacity</button>
+          <button class="chart-toggle" onclick="toggleDS(this,'israte')">I&amp;S Rate</button>
+        </div>
+        <canvas id="dsChart" aria-label="Debt service schedule chart showing principal, interest, and capacity by year"></canvas>
+      </div>
+
+      <div class="chart-container">
+        <h4 style="font-family:var(--mono);font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--steel);margin-bottom:12px;">Yield Curve</h4>
+        <canvas id="yieldChart" aria-label="Yield curve showing coupon rates by maturity year"></canvas>
+      </div>
+
+      <div class="steps-box">
+        <h4>Charting Instructions</h4>
+        <div class="step"><div class="step-num">1.</div><div class="step-text">Create a <strong>stacked bar chart</strong> with Year (column D) on the x-axis, showing Principal (green) and Interest (blue) stacked to form total Debt Service.</div></div>
+        <div class="step"><div class="step-num">2.</div><div class="step-text">Add a <strong>line chart</strong> of the yield curve: Year on x-axis, Coupon Rate (column F) on y-axis.</div></div>
+        <div class="step"><div class="step-num">3.</div><div class="step-text">Optionally add the I&amp;S tax rate (column K) or debt capacity (column M) as secondary series.</div></div>
+      </div>
+
+      <!-- VERIFY (visual task - simpler) -->
+      <div class="verify-panel" id="verify-4">
+        <div class="verify-header"><svg viewBox="0 0 24 24"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>Verify Your Work &mdash; Task 4</div>
+        <div class="verify-body" id="verify-4-quick">
+          <p style="font-size:.82rem;color:var(--steel);margin-bottom:16px;">Confirm you've created these charts in your spreadsheet:</p>
+          <div class="check-row">
+            <label style="display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:.78rem;cursor:pointer;">
+              <input type="checkbox" id="chart-check-1" onchange="checkCharts()"> Stacked bar chart of Principal + Interest
+            </label>
+          </div>
+          <div class="check-row">
+            <label style="display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:.78rem;cursor:pointer;">
+              <input type="checkbox" id="chart-check-2" onchange="checkCharts()"> Yield curve line chart
+            </label>
+          </div>
+          <div id="q4-result" style="margin-top:12px;" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ DISCUSSION ═══════════════ -->
+    <section id="discussion" class="fade-in">
+      <div class="section-label">Discussion Questions</div>
+      <h3>Applying Your Analysis</h3>
+
+      <div class="discussion-card" id="disc-1">
+        <div class="dc-header" onclick="toggleDisc(1)">
+          <span class="dc-num">1</span>
+          <span class="dc-q">As the budget analyst, how much should this local government budget for debt service in the first year? In the 10th year? In the 20th year?</span>
+          <span class="dc-arrow">&#9662;</span>
+        </div>
+        <div class="dc-body"><div class="dc-inner">
+          <h5>Key Points</h5>
+          <ul>
+            <li>Year 1 debt service: <strong>$1,418,600</strong> (highest &mdash; all 20 maturities paying interest)</li>
+            <li>Year 10 debt service: <strong>$1,316,800</strong></li>
+            <li>Year 20 debt service: <strong>$1,033,100</strong> (lowest &mdash; only one maturity remaining)</li>
+          </ul>
+          <p>The decreasing schedule means budget pressure eases over time, freeing capacity for other priorities or additional debt.</p>
+        </div></div>
+      </div>
+
+      <div class="discussion-card" id="disc-2">
+        <div class="dc-header" onclick="toggleDisc(2)">
+          <span class="dc-num">2</span>
+          <span class="dc-q">If tax base growth increases to 2.5% annually, how does this affect debt service, the I&amp;S rate, and debt capacity?</span>
+          <span class="dc-arrow">&#9662;</span>
+        </div>
+        <div class="dc-body"><div class="dc-inner">
+          <h5>Interactive Calculator</h5>
+          <p>Use this calculator to explore different growth rate scenarios:</p>
+          <div class="pred-calc">
+            <div class="pred-row">
+              <div><label>Growth Rate (%):</label><input type="number" id="calc-growth" value="2.5" step="0.1" min="0" max="10" onchange="calcGrowthScenario()"></div>
+              <button class="btn btn-secondary" onclick="calcGrowthScenario()">Calculate</button>
+            </div>
+            <div class="pred-result" id="growth-result">Adjust the growth rate and click Calculate to see results.</div>
+          </div>
+          <h5>Analysis</h5>
+          <p>Higher tax base growth doesn't change debt service amounts (those are fixed by the bond terms), but it <strong>reduces the I&amp;S tax rate</strong> needed each year because the same payment is spread over a larger tax base. This creates more capacity for additional borrowing.</p>
+        </div></div>
+      </div>
+
+      <div class="discussion-card" id="disc-3">
+        <div class="dc-header" onclick="toggleDisc(3)">
+          <span class="dc-num">3</span>
+          <span class="dc-q">If coupon rates increase by 1% (0.01), how much does the interest cost increase? How do the NIC and TIC change?</span>
+          <span class="dc-arrow">&#9662;</span>
+        </div>
+        <div class="dc-body"><div class="dc-inner">
+          <h5>Interactive Calculator</h5>
+          <div class="pred-calc">
+            <div class="pred-row">
+              <div><label>Rate Increase (%):</label><input type="number" id="calc-rate-inc" value="1.0" step="0.25" min="0" max="5" onchange="calcRateScenario()"></div>
+              <button class="btn btn-secondary" onclick="calcRateScenario()">Calculate</button>
+            </div>
+            <div class="pred-result" id="rate-result">Adjust the rate increase and click Calculate to see results.</div>
+          </div>
+          <h5>Key Insight</h5>
+          <p>A 1% increase in all coupon rates increases total interest significantly because it applies to $210 million in bond-years. The NIC rises by exactly the increase amount (since NIC = Total Interest / Bond-Years). The TIC also rises but by a slightly different amount because it accounts for the time value of money.</p>
+        </div></div>
+      </div>
+
+      <div class="discussion-card" id="disc-4">
+        <div class="dc-header" onclick="toggleDisc(4)">
+          <span class="dc-num">4</span>
+          <span class="dc-q">The Council wants to know the impact of increasing the par amount to $22 million. How does the I&amp;S-to-total-tax-rate ratio change? Is it within the recommended 40% cap?</span>
+          <span class="dc-arrow">&#9662;</span>
+        </div>
+        <div class="dc-body"><div class="dc-inner">
+          <h5>Interactive Calculator</h5>
+          <div class="pred-calc">
+            <div class="pred-row">
+              <div><label>Par Amount ($M):</label><input type="number" id="calc-par" value="22" step="1" min="10" max="50" onchange="calcParScenario()"></div>
+              <button class="btn btn-secondary" onclick="calcParScenario()">Calculate</button>
+            </div>
+            <div class="pred-result" id="par-result">Adjust the par amount and click Calculate to see results.</div>
+          </div>
+          <h5>Analysis Framework</h5>
+          <ul>
+            <li>A <strong>70/30 O&amp;M-to-I&amp;S ratio</strong> is the rule of thumb for moderately growing governments</li>
+            <li>For rapidly growing jurisdictions, up to <strong>60/40</strong> may be justified</li>
+            <li>The I&amp;S portion of the total tax rate should rarely exceed 40%</li>
+          </ul>
+        </div></div>
+      </div>
+    </section>
+
+    <!-- ═══════════════ ANSWER KEY ═══════════════ -->
+    <section id="answer-key" class="fade-in">
+      <div class="section-label">Reference</div>
+      <h3>Answer Key</h3>
+      <p>Complete debt service schedule with all computed values.</p>
+      <button class="reveal-toggle" onclick="toggleAnswerKey()" id="ak-toggle" aria-expanded="false">&#9654; Show Answer Key</button>
+      <div id="ak-content" style="display:none;">
+
+        <h4 style="font-family:var(--mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--navy);margin:20px 0 10px;">Key Assumptions</h4>
+        <div style="font-family:var(--mono);font-size:.78rem;color:var(--slate);line-height:2;">
+          Bond Par Amount: <strong>$20,000,000</strong><br>
+          Term: <strong>20 years</strong><br>
+          Annual Principal: <strong>$1,000,000</strong><br>
+          Current Tax Base: <strong>$600,000,000</strong><br>
+          Growth Rate: <strong>2.0%</strong><br>
+          O&amp;M Tax Rate: <strong>$0.40 / $100</strong>
+        </div>
+
+        <h4 style="font-family:var(--mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--navy);margin:20px 0 10px;">Debt Service Schedule</h4>
+        <div class="ref-table-wrap" id="ak-table"></div>
+
+        <h4 style="font-family:var(--mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--navy);margin:20px 0 10px;">Summary Metrics</h4>
+        <div class="ref-table-wrap" id="ak-metrics"></div>
+      </div>
+    </section>
+
+  </div><!-- /content -->
+
+  <div class="footer">
+    Based on the exercise by Lewis F. McLain, Jr. &mdash; Local Government Budgeting
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// DATA & COMPUTATIONS
+// ═══════════════════════════════════════════════════════
+
+const PAR = 20000000;
+const TERM = 20;
+const ANNUAL_PRINCIPAL = PAR / TERM; // 1,000,000
+const TAX_BASE_INITIAL = 600000000;
+const GROWTH_RATE = 0.02;
+const OM_RATE = 0.40;
+
+// Coupon rates (yield curve) for years 1-20
+const COUPONS = [
+  0.0018, 0.0032, 0.0056, 0.0084, 0.0114,
+  0.0142, 0.0165, 0.0193, 0.0214, 0.0228,
+  0.0242, 0.0256, 0.0270, 0.0282, 0.0294,
+  0.0305, 0.0314, 0.0320, 0.0326, 0.0331
+];
+
+// Compute full schedule
+function computeSchedule(par, term, coupons, taxBase, growthRate) {
+  const principal = par / term;
+  const rows = [];
+  let totalInterest = 0;
+  let totalDS = 0;
+
+  for (let yr = 0; yr < term; yr++) {
+    // Interest = SUMPRODUCT of remaining principals * their coupon rates
+    let interest = 0;
+    for (let j = yr; j < term; j++) {
+      interest += principal * coupons[j];
+    }
+    const ds = principal + interest;
+    const tb = taxBase * Math.pow(1 + growthRate, yr);
+    const isRate = ds / tb;
+
+    rows.push({
+      year: yr + 1,
+      principal: principal,
+      coupon: coupons[yr],
+      interest: interest,
+      debtService: ds,
+      taxBase: tb,
+      isRate: isRate
+    });
+    totalInterest += interest;
+    totalDS += ds;
+  }
+
+  // Max I&S rate (Year 1)
+  const maxISRate = rows[0].isRate;
+
+  // Change from Year 1 and capacity
+  for (let i = 0; i < rows.length; i++) {
+    rows[i].changeFromYr1 = i === 0 ? 0 : maxISRate - rows[i].isRate;
+    rows[i].capacity = i === 0 ? 0 : rows[i].changeFromYr1 * rows[i].taxBase;
+  }
+
+  // Bond-years
+  let bondYears = 0;
+  for (let i = 0; i < term; i++) {
+    bondYears += principal * (i + 1);
+  }
+
+  const avgLife = bondYears / par;
+  const nic = totalInterest / bondYears;
+
+  // TIC = IRR of cash flows: +PAR, -DS1, -DS2, ..., -DS20
+  const cashFlows = [par];
+  for (let i = 0; i < term; i++) {
+    cashFlows.push(-rows[i].debtService);
+  }
+  const tic = computeIRR(cashFlows);
+
+  // NPV of capacity stream (years 2-20) at TIC rate
+  let npvCapacity = 0;
+  for (let i = 1; i < term; i++) {
+    npvCapacity += rows[i].capacity / Math.pow(1 + tic, i);
+  }
+
+  return {
+    rows, totalInterest, totalDS, bondYears, avgLife, nic, tic,
+    maxISRate, npvCapacity, totalPrincipal: par
+  };
+}
+
+// IRR using Newton-Raphson
+function computeIRR(cashFlows, guess) {
+  if (guess === undefined) guess = 0.05;
+  let rate = guess;
+  for (let iter = 0; iter < 200; iter++) {
+    let npv = 0, dnpv = 0;
+    for (let t = 0; t < cashFlows.length; t++) {
+      const pv = cashFlows[t] / Math.pow(1 + rate, t);
+      npv += pv;
+      if (t > 0) dnpv -= t * cashFlows[t] / Math.pow(1 + rate, t + 1);
+    }
+    if (Math.abs(npv) < 0.01) break;
+    if (Math.abs(dnpv) < 1e-12) break;
+    rate -= npv / dnpv;
+  }
+  return rate;
+}
+
+const SCHEDULE = computeSchedule(PAR, TERM, COUPONS, TAX_BASE_INITIAL, GROWTH_RATE);
+
+// ═══════════════════════════════════════════════════════
+// STARTER XLSX DOWNLOAD
+// ═══════════════════════════════════════════════════════
+
+function downloadStarterXLSX() {
+  const wb = XLSX.utils.book_new();
+  const header = [
+    'Year', 'Principal', 'Coupon Rate', 'Interest', 'Debt Service',
+    'IRR Cash Flow', 'Tax Base', 'I&S Rate', 'Chg from Yr 1', 'Capacity Stream'
+  ];
+  // Column letters: D=Year, E=Principal, F=Coupon, G=Interest, H=DS, I=IRR CF, J=TaxBase, K=I&S Rate, L=Chg, M=Capacity
+  const data = [header];
+
+  // Key assumptions row (will be placed separately)
+  // We'll put assumptions in columns A-C, schedule in D-M
+
+  const ws_data = [];
+  // Row 1: Title
+  ws_data.push(['', '', '', 'DECREASING DEBT MODEL THAT ALLOWS FOR FUTURE CAPACITY']);
+  // Row 2: blank
+  ws_data.push([]);
+  // Row 3: Headers
+  ws_data.push(['KEY ASSUMPTIONS & METRICS', '', '', 'YEAR', 'PRINCIPAL', 'COUPON', 'INTEREST', 'DEBT SERVICE', 'IRR CF', 'TAX BASE', 'I&S RATE', 'CHG FROM YR 1', 'CAPACITY STREAM']);
+  // Row 4: Sub-headers
+  ws_data.push(['', '', '', '', 'P', 'RATE', 'I', 'P+I', '', '', '', '', '']);
+
+  // Rows 5-24: Data (only provide Year, Principal, Coupon — students fill the rest)
+  const labels = [
+    ['BOND PAR AMOUNT:', PAR, 'INPUT'],
+    ['(Bonds in $5,000 denominations)', '', ''],
+    ['TERM IN YEARS:', TERM, 'GIVEN'],
+    ['', '', ''],
+    ['ANNUAL PRINCIPAL:', ANNUAL_PRINCIPAL, 'CALC'],
+    ['', '', ''],
+    ['CURRENT TAX BASE:', TAX_BASE_INITIAL, 'INPUT'],
+    ['GROWTH RATE:', GROWTH_RATE, 'INPUT'],
+    ['', '', ''],
+    ['O&M TAX RATE PER $100:', OM_RATE, 'GIVEN'],
+    ['', '', ''],
+    ['MAXIMUM I&S RATE:', '', 'CALC'],
+    ['', '', ''],
+    ['TOTAL TAX RATE:', '', 'CALC'],
+    ['', '', ''],
+    ['% I&S RATE @ MAX RATE:', '', 'CALC'],
+    ['', '', ''],
+    ['AVERAGE LIFE:', '', 'CALC'],
+    ['', '', ''],
+    ['AVERAGE INTEREST RATE:', '', 'CALC']
+  ];
+
+  for (let yr = 0; yr < TERM; yr++) {
+    const row = [];
+    // Col A-C: assumptions (only for corresponding rows)
+    if (yr < labels.length) {
+      row.push(labels[yr][0], labels[yr][1], labels[yr][2]);
+    } else {
+      row.push('', '', '');
+    }
+    // Col D: Year
+    row.push(yr + 1);
+    // Col E: Principal
+    row.push(ANNUAL_PRINCIPAL);
+    // Col F: Coupon Rate
+    row.push(COUPONS[yr]);
+    // Col G-M: empty (student work)
+    row.push('', '', '', '', '', '', '');
+    ws_data.push(row);
+  }
+
+  // Totals row
+  ws_data.push(['', '', '', 'TOTAL', '', '', '', '', '', '', '', '', '']);
+  // Blank row
+  ws_data.push([]);
+  // Bond-years row
+  ws_data.push(['', '', '', 'BOND-YEARS', '', 'PRINCIPAL x YEARS OUTSTANDING (=SUMPRODUCT)', '', '', '', '', 'NPV OF DEBT STREAM', '', '']);
+  // Blank
+  ws_data.push([]);
+  // Avg life row
+  ws_data.push(['', '', '', 'AVG LIFE', '', 'BOND-YEARS DIVIDED BY PRINCIPAL']);
+  // Blank
+  ws_data.push([]);
+  // Avg int rate row
+  ws_data.push(['', '', '', 'AVG INT RATE', '', 'TOTAL INTEREST DIVIDED BY BOND-YEARS']);
+  // Blank
+  ws_data.push([]);
+  // TIC row
+  ws_data.push(['', '', '', 'TRUE INT COST', '', 'INTERNAL RATE OF RETURN (IRR) FOR DEBT SERVICE']);
+
+  const ws = XLSX.utils.aoa_to_sheet(ws_data);
+
+  // Set column widths
+  ws['!cols'] = [
+    {wch: 25}, {wch: 14}, {wch: 8}, {wch: 8}, {wch: 14}, {wch: 10},
+    {wch: 14}, {wch: 14}, {wch: 14}, {wch: 16}, {wch: 14}, {wch: 14}, {wch: 16}
+  ];
+
+  XLSX.utils.book_append_sheet(wb, ws, 'Debt Service');
+  XLSX.writeFile(wb, 'Exercise5_Debt_Service_Starter.xlsx');
+  showToast('Starter spreadsheet downloaded!');
+}
+
+// ═══════════════════════════════════════════════════════
+// VERIFICATION
+// ═══════════════════════════════════════════════════════
+
+const TOTAL_TASKS = 4;
+const taskDone = [false, false, false, false];
+
+function markDone(t) {
+  taskDone[t - 1] = true;
+  const badge = document.getElementById('badge-' + t);
+  badge.textContent = 'Done';
+  badge.className = 'badge badge-done';
+  const nc = document.getElementById('nav-check-' + t);
+  if (nc) nc.classList.add('done');
+  updateProgress();
+}
+
+function updateProgress() {
+  const done = taskDone.filter(Boolean).length;
+  const pct = (done / TOTAL_TASKS) * 100;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-text').textContent = done + ' / ' + TOTAL_TASKS + ' tasks verified';
+  const bar = document.getElementById('progress-bar');
+  bar.setAttribute('aria-valuenow', done);
+}
+
+// Quick check answers
+function quickCheck(task) {
+  if (task === 1) {
+    const checks = [
+      { id: 'q1-g5', expected: 418600, tol: 10 },
+      { id: 'q1-g10', expected: 388200, tol: 10 },
+      { id: 'q1-g25', expected: 5530700, tol: 50 },
+      { id: 'q1-h5', expected: 1418600, tol: 10 },
+      { id: 'q1-h25', expected: 25530700, tol: 50 }
+    ];
+    runQuickChecks(checks, 1);
+  } else if (task === 2) {
+    const checks = [
+      { id: 'q2-by', expected: 210000000, tol: 100000 },
+      { id: 'q2-al', expected: 10.5, tol: 0.05 },
+      { id: 'q2-nic', expected: 2.6337, tol: 0.01 },
+      { id: 'q2-tic', expected: 2.5919, tol: 0.02 }
+    ];
+    runQuickChecks(checks, 2);
+  } else if (task === 3) {
+    const checks = [
+      { id: 'q3-k5', expected: 0.23643, tol: 0.0005 },
+      { id: 'q3-k10', expected: 0.20956, tol: 0.001 },
+      { id: 'q3-m6', expected: 30172, tol: 200 },
+      { id: 'q3-m27', expected: 6315000, tol: 50000 }
+    ];
+    runQuickChecks(checks, 3);
+  }
+}
+
+function runQuickChecks(checks, task) {
+  let allCorrect = true;
+  let answered = 0;
+  for (const c of checks) {
+    const inp = document.getElementById(c.id);
+    const icon = document.getElementById(c.id + '-icon');
+    const val = parseFloat(inp.value.replace(/[$,%\s]/g, ''));
+    if (isNaN(val)) {
+      inp.className = 'check-input';
+      icon.textContent = '';
+      continue;
+    }
+    answered++;
+    if (Math.abs(val - c.expected) <= c.tol) {
+      inp.className = 'check-input correct';
+      icon.textContent = '\u2713';
+      icon.style.color = 'var(--emerald)';
+    } else {
+      inp.className = 'check-input incorrect';
+      icon.textContent = '\u2717';
+      icon.style.color = 'var(--coral)';
+      allCorrect = false;
+    }
+  }
+  const res = document.getElementById('q' + task + '-result');
+  if (answered === 0) {
+    res.innerHTML = '<span class="check-msg err">Please enter at least one value.</span>';
+  } else if (allCorrect && answered === checks.length) {
+    res.innerHTML = '<span class="check-msg ok">All values correct! Task ' + task + ' verified.</span>';
+    markDone(task);
+    showToast('Task ' + task + ' verified!');
+  } else if (allCorrect) {
+    res.innerHTML = '<span class="check-msg ok">Values entered so far are correct. Fill in all fields for full verification.</span>';
+  } else {
+    res.innerHTML = '<span class="check-msg err">Some values are incorrect. Check your formulas and try again.</span>';
+  }
+}
+
+function checkCharts() {
+  const c1 = document.getElementById('chart-check-1').checked;
+  const c2 = document.getElementById('chart-check-2').checked;
+  const res = document.getElementById('q4-result');
+  if (c1 && c2) {
+    res.innerHTML = '<span class="check-msg ok">Charts confirmed! Task 4 verified.</span>';
+    markDone(4);
+    showToast('Task 4 verified!');
+  } else {
+    res.innerHTML = '';
+  }
+}
+
+// File upload verification
+function handleUpload(task, file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const data = new Uint8Array(e.target.result);
+    const wb = XLSX.read(data, { type: 'array' });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    verifyUpload(task, ws);
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function cellVal(ws, ref) {
+  const cell = ws[ref];
+  if (!cell) return null;
+  return typeof cell.v === 'number' ? cell.v : parseFloat(String(cell.v).replace(/[$,%\s]/g, ''));
+}
+
+function verifyUpload(task, ws) {
+  const results = [];
+  let correct = 0;
+  let total = 0;
+
+  if (task === 1) {
+    // Check interest column G (rows 5-24) and DS column H
+    const S = SCHEDULE;
+    for (let yr = 0; yr < 20; yr++) {
+      const row = yr + 5;
+      // Interest
+      const gVal = cellVal(ws, 'G' + row);
+      total++;
+      if (gVal !== null && Math.abs(gVal - S.rows[yr].interest) < 50) {
+        correct++;
+        results.push({ label: 'G' + row + ' (Yr ' + (yr+1) + ' Interest)', ok: true });
+      } else {
+        results.push({ label: 'G' + row + ' (Yr ' + (yr+1) + ' Interest)', ok: false, expected: S.rows[yr].interest, got: gVal });
+      }
+      // DS
+      const hVal = cellVal(ws, 'H' + row);
+      total++;
+      if (hVal !== null && Math.abs(hVal - S.rows[yr].debtService) < 50) {
+        correct++;
+        results.push({ label: 'H' + row + ' (Yr ' + (yr+1) + ' DS)', ok: true });
+      } else {
+        results.push({ label: 'H' + row + ' (Yr ' + (yr+1) + ' DS)', ok: false, expected: S.rows[yr].debtService, got: hVal });
+      }
+    }
+    // Totals
+    const g25 = cellVal(ws, 'G25');
+    total++;
+    if (g25 !== null && Math.abs(g25 - S.totalInterest) < 100) { correct++; results.push({label:'G25 Total Interest', ok:true}); }
+    else results.push({label:'G25 Total Interest', ok:false, expected:S.totalInterest, got:g25});
+
+    const h25 = cellVal(ws, 'H25');
+    total++;
+    if (h25 !== null && Math.abs(h25 - S.totalDS) < 100) { correct++; results.push({label:'H25 Total DS', ok:true}); }
+    else results.push({label:'H25 Total DS', ok:false, expected:S.totalDS, got:h25});
+
+  } else if (task === 2) {
+    const S = SCHEDULE;
+    const checks = [
+      { ref: 'E27', label: 'Bond-Years', expected: S.bondYears, tol: 1000 },
+      { ref: 'E29', label: 'Avg Life', expected: S.avgLife, tol: 0.1 },
+      { ref: 'E31', label: 'NIC', expected: S.nic, tol: 0.001 },
+      { ref: 'E33', label: 'TIC', expected: S.tic, tol: 0.001 }
+    ];
+    for (const c of checks) {
+      const v = cellVal(ws, c.ref);
+      total++;
+      if (v !== null && Math.abs(v - c.expected) < c.tol) {
+        correct++;
+        results.push({ label: c.ref + ' ' + c.label, ok: true });
+      } else {
+        results.push({ label: c.ref + ' ' + c.label, ok: false, expected: c.expected, got: v });
+      }
+    }
+
+  } else if (task === 3) {
+    const S = SCHEDULE;
+    // Check a sample of K, L, M columns
+    const sampleYears = [0, 4, 9, 14, 19]; // years 1, 5, 10, 15, 20
+    for (const yr of sampleYears) {
+      const row = yr + 5;
+      const kVal = cellVal(ws, 'K' + row);
+      total++;
+      if (kVal !== null && Math.abs(kVal - S.rows[yr].isRate) < 0.002) {
+        correct++;
+        results.push({ label: 'K' + row + ' I&S Rate Yr ' + (yr+1), ok: true });
+      } else {
+        results.push({ label: 'K' + row + ' I&S Rate Yr ' + (yr+1), ok: false, expected: S.rows[yr].isRate, got: kVal });
+      }
+    }
+    // NPV
+    const npv = cellVal(ws, 'M27');
+    total++;
+    if (npv !== null && Math.abs(npv - S.npvCapacity) < 100000) {
+      correct++;
+      results.push({ label: 'M27 NPV Capacity', ok: true });
+    } else {
+      results.push({ label: 'M27 NPV Capacity', ok: false, expected: S.npvCapacity, got: npv });
+    }
+  }
+
+  renderScorecard(task, correct, total, results);
+}
+
+function renderScorecard(task, correct, total, results) {
+  const pct = total > 0 ? Math.round(correct / total * 100) : 0;
+  const cls = pct === 100 ? 'pass' : pct >= 70 ? 'partial' : 'fail';
+  let html = '<div class="scorecard"><div class="scorecard-header ' + cls + '"><span>' + correct + ' / ' + total + ' correct (' + pct + '%)</span>';
+  if (pct === 100) html += '<span>Excellent!</span>';
+  html += '</div><div class="scorecard-details">';
+  for (const r of results) {
+    if (r.ok) {
+      html += '<div class="sc-row">' + r.label + '<span style="color:var(--emerald)">\u2713</span></div>';
+    } else {
+      html += '<div class="sc-row err">' + r.label + ' (expected: ' + (r.expected !== null && r.expected !== undefined ? formatNum(r.expected) : 'N/A') + ', got: ' + (r.got !== null ? formatNum(r.got) : 'empty') + ')</div>';
+    }
+  }
+  html += '</div></div>';
+  document.getElementById('upload-' + task + '-result').innerHTML = html;
+
+  if (pct >= 80) {
+    markDone(task);
+    showToast('Task ' + task + ' verified via upload!');
+  }
+}
+
+function formatNum(n) {
+  if (n === null || n === undefined) return 'N/A';
+  if (Math.abs(n) >= 1000) return n.toLocaleString('en-US', { maximumFractionDigits: 0 });
+  if (Math.abs(n) < 0.01) return (n * 100).toFixed(4) + '%';
+  if (Math.abs(n) < 1) return n.toFixed(5);
+  return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+}
+
+// ═══════════════════════════════════════════════════════
+// TABS & HINTS
+// ═══════════════════════════════════════════════════════
+
+function switchTab(task, tab, btn) {
+  const panel = document.getElementById('verify-' + task);
+  panel.querySelectorAll('.verify-tab').forEach(t => { t.classList.remove('active'); t.setAttribute('aria-selected', 'false'); });
+  btn.classList.add('active');
+  btn.setAttribute('aria-selected', 'true');
+  panel.querySelectorAll('.verify-body').forEach(b => b.classList.add('hidden'));
+  document.getElementById('verify-' + task + '-' + tab).classList.remove('hidden');
+}
+
+function revealHint(task, level) {
+  const content = document.getElementById('hint-' + task + '-' + level);
+  const btns = document.querySelectorAll('#hints-' + task + ' .hint-btn');
+  btns[level].classList.add('revealed');
+  content.classList.add('visible');
+  // Enable next hint
+  if (level + 1 < btns.length) btns[level + 1].disabled = false;
+}
+
+function toggleDisc(n) {
+  document.getElementById('disc-' + n).classList.toggle('open');
+}
+
+function toggleAnswerKey() {
+  const content = document.getElementById('ak-content');
+  const toggle = document.getElementById('ak-toggle');
+  if (content.style.display === 'none') {
+    content.style.display = 'block';
+    toggle.innerHTML = '&#9660; Hide Answer Key';
+    toggle.setAttribute('aria-expanded', 'true');
+    renderAnswerKey();
+  } else {
+    content.style.display = 'none';
+    toggle.innerHTML = '&#9654; Show Answer Key';
+    toggle.setAttribute('aria-expanded', 'false');
+  }
+}
+
+function renderAnswerKey() {
+  if (document.getElementById('ak-table').innerHTML) return;
+  const S = SCHEDULE;
+  let html = '<table><thead><tr><th>Year</th><th>Principal</th><th>Coupon</th><th>Interest</th><th>Debt Service</th><th>Tax Base</th><th>I&amp;S Rate</th><th>Chg from Yr 1</th><th>Capacity</th></tr></thead><tbody>';
+  for (const r of S.rows) {
+    html += '<tr><td>' + r.year + '</td>';
+    html += '<td>$' + r.principal.toLocaleString() + '</td>';
+    html += '<td>' + (r.coupon * 100).toFixed(2) + '%</td>';
+    html += '<td class="col-interest">$' + Math.round(r.interest).toLocaleString() + '</td>';
+    html += '<td class="col-ds">$' + Math.round(r.debtService).toLocaleString() + '</td>';
+    html += '<td>$' + Math.round(r.taxBase).toLocaleString() + '</td>';
+    html += '<td class="col-rate">' + r.isRate.toFixed(5) + '</td>';
+    html += '<td>' + r.changeFromYr1.toFixed(5) + '</td>';
+    html += '<td>$' + Math.round(r.capacity).toLocaleString() + '</td></tr>';
+  }
+  html += '</tbody><tfoot><tr><td>Total</td><td>$' + S.totalPrincipal.toLocaleString() + '</td><td></td>';
+  html += '<td class="col-interest">$' + Math.round(S.totalInterest).toLocaleString() + '</td>';
+  html += '<td class="col-ds">$' + Math.round(S.totalDS).toLocaleString() + '</td>';
+  html += '<td colspan="4"></td></tr></tfoot></table>';
+  document.getElementById('ak-table').innerHTML = html;
+
+  let mhtml = '<table><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody>';
+  mhtml += '<tr><td style="text-align:left">Bond-Years</td><td>$' + S.bondYears.toLocaleString() + '</td></tr>';
+  mhtml += '<tr><td style="text-align:left">Average Life</td><td>' + S.avgLife.toFixed(1) + ' years</td></tr>';
+  mhtml += '<tr><td style="text-align:left">Net Interest Cost (NIC)</td><td>' + (S.nic * 100).toFixed(4) + '%</td></tr>';
+  mhtml += '<tr><td style="text-align:left">True Interest Cost (TIC)</td><td>' + (S.tic * 100).toFixed(4) + '%</td></tr>';
+  mhtml += '<tr><td style="text-align:left">Maximum I&amp;S Rate</td><td>$' + S.maxISRate.toFixed(5) + ' / $100</td></tr>';
+  mhtml += '<tr><td style="text-align:left">I&amp;S as % of Total Tax Rate</td><td>' + (S.maxISRate / (OM_RATE + S.maxISRate) * 100).toFixed(2) + '%</td></tr>';
+  mhtml += '<tr><td style="text-align:left">NPV of Debt Capacity</td><td>$' + Math.round(S.npvCapacity).toLocaleString() + '</td></tr>';
+  mhtml += '</tbody></table>';
+  document.getElementById('ak-metrics').innerHTML = mhtml;
+}
+
+// ═══════════════════════════════════════════════════════
+// CHARTS
+// ═══════════════════════════════════════════════════════
+
+let dsChart, yieldChart;
+const dsVisibility = { principal: true, interest: true, capacity: false, israte: false };
+
+function initCharts() {
+  const S = SCHEDULE;
+  const years = S.rows.map(r => 'Yr ' + r.year);
+
+  // Debt Service stacked bar + capacity line + I&S rate line
+  const ctx1 = document.getElementById('dsChart').getContext('2d');
+  dsChart = new Chart(ctx1, {
+    type: 'bar',
+    data: {
+      labels: years,
+      datasets: [
+        {
+          label: 'Principal',
+          data: S.rows.map(r => r.principal),
+          backgroundColor: 'rgba(45, 106, 79, 0.7)',
+          borderColor: 'rgba(45, 106, 79, 1)',
+          borderWidth: 1,
+          stack: 'ds',
+          hidden: false,
+          yAxisID: 'y'
+        },
+        {
+          label: 'Interest',
+          data: S.rows.map(r => r.interest),
+          backgroundColor: 'rgba(29, 53, 87, 0.7)',
+          borderColor: 'rgba(29, 53, 87, 1)',
+          borderWidth: 1,
+          stack: 'ds',
+          hidden: false,
+          yAxisID: 'y'
+        },
+        {
+          label: 'Debt Capacity',
+          data: S.rows.map(r => r.capacity),
+          type: 'bar',
+          backgroundColor: 'rgba(244, 213, 141, 0.6)',
+          borderColor: 'rgba(192, 134, 32, 1)',
+          borderWidth: 1,
+          stack: 'cap',
+          hidden: true,
+          yAxisID: 'y'
+        },
+        {
+          label: 'I&S Rate',
+          data: S.rows.map(r => r.isRate),
+          type: 'line',
+          borderColor: 'rgba(184, 58, 46, 1)',
+          backgroundColor: 'rgba(184, 58, 46, 0.1)',
+          borderWidth: 2,
+          pointRadius: 3,
+          fill: false,
+          hidden: true,
+          yAxisID: 'y1'
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        y: {
+          beginAtZero: true,
+          title: { display: true, text: 'Dollars ($)', font: { family: 'IBM Plex Mono', size: 11 } },
+          ticks: {
+            callback: v => '$' + (v / 1000000).toFixed(1) + 'M',
+            font: { family: 'IBM Plex Mono', size: 10 }
+          }
+        },
+        y1: {
+          position: 'right',
+          display: false,
+          beginAtZero: true,
+          title: { display: true, text: 'Rate per $100' },
+          grid: { drawOnChartArea: false }
+        },
+        x: { ticks: { font: { family: 'IBM Plex Mono', size: 10 } } }
+      },
+      plugins: {
+        legend: { labels: { font: { family: 'IBM Plex Mono', size: 11 } } },
+        tooltip: {
+          callbacks: {
+            label: function(ctx) {
+              if (ctx.dataset.yAxisID === 'y1') return ctx.dataset.label + ': $' + ctx.raw.toFixed(5);
+              return ctx.dataset.label + ': $' + Math.round(ctx.raw).toLocaleString();
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // Yield curve
+  const ctx2 = document.getElementById('yieldChart').getContext('2d');
+  yieldChart = new Chart(ctx2, {
+    type: 'line',
+    data: {
+      labels: years,
+      datasets: [{
+        label: 'Coupon Rate',
+        data: COUPONS.map(c => c * 100),
+        borderColor: 'rgba(29, 53, 87, 1)',
+        backgroundColor: 'rgba(29, 53, 87, 0.1)',
+        borderWidth: 2,
+        pointRadius: 4,
+        pointBackgroundColor: 'rgba(29, 53, 87, 1)',
+        fill: true,
+        tension: 0.3
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        y: {
+          beginAtZero: true,
+          title: { display: true, text: 'Coupon Rate (%)', font: { family: 'IBM Plex Mono', size: 11 } },
+          ticks: {
+            callback: v => v.toFixed(1) + '%',
+            font: { family: 'IBM Plex Mono', size: 10 }
+          }
+        },
+        x: { ticks: { font: { family: 'IBM Plex Mono', size: 10 } } }
+      },
+      plugins: {
+        legend: { labels: { font: { family: 'IBM Plex Mono', size: 11 } } },
+        tooltip: {
+          callbacks: {
+            label: ctx => 'Rate: ' + ctx.raw.toFixed(2) + '%'
+          }
+        }
+      }
+    }
+  });
+}
+
+function toggleDS(btn, key) {
+  dsVisibility[key] = !dsVisibility[key];
+  btn.classList.toggle('active');
+  const idx = key === 'principal' ? 0 : key === 'interest' ? 1 : key === 'capacity' ? 2 : 3;
+  dsChart.data.datasets[idx].hidden = !dsVisibility[key];
+  // Show/hide y1 axis for I&S rate
+  if (key === 'israte') {
+    dsChart.options.scales.y1.display = dsVisibility.israte;
+  }
+  dsChart.update();
+}
+
+// ═══════════════════════════════════════════════════════
+// DISCUSSION CALCULATORS
+// ═══════════════════════════════════════════════════════
+
+function calcGrowthScenario() {
+  const growth = parseFloat(document.getElementById('calc-growth').value) / 100;
+  if (isNaN(growth)) return;
+  const S = computeSchedule(PAR, TERM, COUPONS, TAX_BASE_INITIAL, growth);
+  let html = '<strong>At ' + (growth * 100).toFixed(1) + '% annual growth:</strong><br>';
+  html += 'Year 1 DS: $' + Math.round(S.rows[0].debtService).toLocaleString() + ' | I&S Rate: $' + S.rows[0].isRate.toFixed(5) + '<br>';
+  html += 'Year 10 DS: $' + Math.round(S.rows[9].debtService).toLocaleString() + ' | I&S Rate: $' + S.rows[9].isRate.toFixed(5) + '<br>';
+  html += 'Year 20 DS: $' + Math.round(S.rows[19].debtService).toLocaleString() + ' | I&S Rate: $' + S.rows[19].isRate.toFixed(5) + '<br>';
+  html += 'NPV of additional capacity: <strong>$' + Math.round(S.npvCapacity).toLocaleString() + '</strong>';
+  document.getElementById('growth-result').innerHTML = html;
+}
+
+function calcRateScenario() {
+  const inc = parseFloat(document.getElementById('calc-rate-inc').value) / 100;
+  if (isNaN(inc)) return;
+  const newCoupons = COUPONS.map(c => c + inc);
+  const S = computeSchedule(PAR, TERM, newCoupons, TAX_BASE_INITIAL, GROWTH_RATE);
+  const origS = SCHEDULE;
+  let html = '<strong>With +' + (inc * 100).toFixed(2) + '% rate increase:</strong><br>';
+  html += 'Total Interest: $' + Math.round(S.totalInterest).toLocaleString();
+  html += ' (increase of $' + Math.round(S.totalInterest - origS.totalInterest).toLocaleString() + ')<br>';
+  html += 'NIC: ' + (S.nic * 100).toFixed(4) + '% (was ' + (origS.nic * 100).toFixed(4) + '%)<br>';
+  html += 'TIC: ' + (S.tic * 100).toFixed(4) + '% (was ' + (origS.tic * 100).toFixed(4) + '%)';
+  document.getElementById('rate-result').innerHTML = html;
+}
+
+function calcParScenario() {
+  const newPar = parseFloat(document.getElementById('calc-par').value) * 1000000;
+  if (isNaN(newPar) || newPar <= 0) return;
+  const newTerm = TERM;
+  const newPrincipal = newPar / newTerm;
+  // Recalculate with new par
+  const S = computeSchedule(newPar, newTerm, COUPONS, TAX_BASE_INITIAL, GROWTH_RATE);
+  const isRatio = S.maxISRate / (OM_RATE + S.maxISRate) * 100;
+  const withinCap = isRatio <= 40;
+  let html = '<strong>Par Amount: $' + (newPar / 1000000).toFixed(0) + ' million:</strong><br>';
+  html += 'Annual Principal: $' + Math.round(newPrincipal).toLocaleString() + '<br>';
+  html += 'Total Interest: $' + Math.round(S.totalInterest).toLocaleString() + '<br>';
+  html += 'Max I&S Rate: $' + S.maxISRate.toFixed(5) + '<br>';
+  html += 'I&S as % of Total Tax Rate: <strong>' + isRatio.toFixed(2) + '%</strong>';
+  html += withinCap ? ' <span style="color:var(--emerald)">(within 40% cap)</span>' : ' <span style="color:var(--coral)">(exceeds 40% cap!)</span>';
+  html += '<br>NPV of remaining capacity: $' + Math.round(S.npvCapacity).toLocaleString();
+  document.getElementById('par-result').innerHTML = html;
+}
+
+// ═══════════════════════════════════════════════════════
+// NAVIGATION & UI
+// ═══════════════════════════════════════════════════════
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// Scroll-based active nav
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      document.querySelectorAll('.sidebar-nav a').forEach(a => {
+        a.classList.remove('active');
+        a.removeAttribute('aria-current');
+      });
+      const id = e.target.id;
+      const link = document.querySelector('.sidebar-nav a[href="#' + id + '"]');
+      if (link) {
+        link.classList.add('active');
+        link.setAttribute('aria-current', 'true');
+      }
+    }
+  });
+}, { rootMargin: '-20% 0px -60% 0px' });
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('section[id]').forEach(s => observer.observe(s));
+
+  // Fade-in
+  const fadeObs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.fade-in').forEach(el => fadeObs.observe(el));
+
+  initCharts();
+});
+</script>
+</body>
+</html>
